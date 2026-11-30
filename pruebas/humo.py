@@ -155,11 +155,12 @@ async def main():
       speechSynthesis.speak=()=>{};                       // como el WebView: ni habla ni se queja
       speechSynthesis.getVoices=()=>[];
       window.elenaPedir=t=>{ pedidos.push(t); return Promise.resolve(new Blob([1])); };
-      sinVozPropia=false; LS.set('sinVozPropia', false); S.voz=true; S.voice=''; sayGen++;
+      sinVozPropia=false; LS.set('sinVozPropia', false); S.voz=true; S.voice=''; sayGen++; elena.falla=0;
       say('Hola, probando.');
       out.alToque = pedidos.length;                       // todavía no: le damos su chance a la del celu
       await new Promise(f=>setTimeout(f, 3200));
       out.seDioCuenta = sinVozPropia;
+      out.estado = {speaking:speechSynthesis.speaking, pending:speechSynthesis.pending, falla:elena.falla, usaE:usaElena(), q:elena.q.length, playing:elena.playing, gen:sayGen, voz:S.voz, voice:S.voice};
       out.repitioEsta = pedidos.join(' ').includes('Hola, probando');
       pedidos=[]; say('Y la que viene también.');
       out.laQueSigue = pedidos.length > 0;                // ya sin esperar los 2,5 s
@@ -169,7 +170,7 @@ async def main():
     }""")
     ok('Voz: primero le da su chance a la voz del celular', v['alToque'] == 0)
     ok('Voz: si no arranca en 2,5 s, se da cuenta de que el aparato no tiene voz', v['seDioCuenta'])
-    ok('Voz: y repite ESTA respuesta con la suya, no la próxima', v['repitioEsta'])
+    ok('Voz: y repite ESTA respuesta con la suya, no la próxima', v['repitioEsta'], v.get('estado'))
     ok('Voz: de ahí en más va derecho a la suya, sin esperar', v['laQueSigue'])
     ok('Móvil: sin errores de JS', not errs, errs[:3])
     await c.close()
