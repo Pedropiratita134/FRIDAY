@@ -201,6 +201,25 @@ async def main():
     ok('Casa: se puede deshacer una tarea marcada', t['deshacer'])
     ok('Casa: la fichita abre con lo que había', t['ficha'])
     ok('Casa: y guarda de quién es y los puntos', t['guarda'])
+    # «Que te conteste por donde estás parado»: la tablet le avisa a la compu que la estás
+    # usando, y la compu decide dónde habla. Esto se perdió una vez sin que nadie se enterara
+    # (se había tocado la copia de /app/ del sitio, que el espejo pisa cada seis horas), así que
+    # ahora lo mira una prueba: si vuelve a desaparecer, se entera acá.
+    cerca = await p.evaluate("""()=>{
+      const out={}, vs=FSync.send, vo=FSync.on, vd=pcDev;
+      let mandado=[];
+      FSync.send=o=>{ mandado.push(o); }; FSync.on=()=>true; window.pcDev=()=>'pc1';
+      cercaUlt=0; os.tocoAt=Date.now()-3000;
+      avisarCerca(true);
+      out.manda = mandado.filter(o=>o.k==='cerca').map(o=>({to:o.to, toco:o.toco}));
+      mandado=[]; avisarCerca(false);                 // recién avisó: no repite
+      out.noRepite = mandado.filter(o=>o.k==='cerca').length===0;
+      FSync.send=vs; FSync.on=vo; window.pcDev=vd; cercaUlt=0;
+      return out;
+    }""")
+    ok('Casa: le avisa a la compu que estás en la tablet',
+       len(cerca['manda']) == 1 and cerca['manda'][0]['to'] == 'pc1' and cerca['manda'][0]['toco'] == 3, cerca['manda'])
+    ok('Casa: y no se lo repite cada dos segundos', cerca['noRepite'])
     ok('Casa: sin errores de JS', not errs, errs[:3])
     await c.close(); await b.close(); await pw.stop()
 
