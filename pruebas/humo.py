@@ -362,6 +362,22 @@ async def main():
                       ('fondos', 'Casa: la lista de fondos'), ('fondo', 'Casa: tocar un fondo lo pone'), ('arch', 'Casa: buscar archivos en la compu'),
                       ('abrir', 'Casa: tocar un archivo lo abre en la compu'), ('cerebro', 'Casa: lo simple de la compu va directo'), ('viejo', 'Casa: con una compu vieja avisa')]:
         ok(nombre, pcr.get(k), pcr)
+    # Casa 8.3: el inicio es ella (la cara grande que habla) y las apps de vez en cuando en «Más»
+    yo = await p.evaluate("""async () => { const r = {};
+      osClose(); render(); await new Promise(z => setTimeout(z, 400));
+      r.cara = !!document.querySelector('#hFace svg');
+      r.frase = (document.getElementById('yoT').textContent || '').length > 10;
+      emoSentir('boludo'); emoSentir('pelotudo'); emoSentir('forro'); render(); await new Promise(z => setTimeout(z, 400));
+      r.enojada = /caliente|ofendida/.test(yoLineas().L[0]);
+      emoPoner('tranquila', 0);
+      r.masCerrado = !document.body.classList.contains('mas') && document.querySelectorAll('#gridMas [data-app]').length >= 6;
+      document.querySelector('[data-mas]').click(); r.masAbre = document.body.classList.contains('mas');
+      document.querySelector('#gridMas [data-app="icom"]').click(); await new Promise(z => setTimeout(z, 200));
+      r.masApp = os.cur === 'icom' && !document.body.classList.contains('mas'); osClose();
+      return r; }""")
+    for k, nombre in [('cara', 'Casa: la cara grande en el inicio'), ('frase', 'Casa: ella dice algo en el inicio'), ('enojada', 'Casa: la frase sigue al ánimo'),
+                      ('masCerrado', 'Casa: las apps de vez en cuando van en «Más»'), ('masAbre', 'Casa: «Más» abre la hoja'), ('masApp', 'Casa: tocar una app de «Más» la abre')]:
+        ok(nombre, yo.get(k), yo)
     ok('Casa: sin errores de JS', not errs, errs[:3])
     await c.close(); await b.close(); await pw.stop()
 
