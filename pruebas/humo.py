@@ -304,6 +304,64 @@ async def main():
                       ('compu', 'Casa: le pide cosas a la compu con manos'), ('compuTag', 'Casa: sabe que puede pedirle a la compu'), ('punta', 'Casa: de punta a punta, hace las marcas y no las lee')]:
         ok(nombre, emo.get(k), emo)
     ok('Casa: si Lite se quedó sin cupo, contesta otro', emo.get('llm') == 'Hola, che.' and emo.get('llmModelo') == 'gemini-3.1-flash-lite', emo)
+    # Casa 8.2: el panel de la compu (pantalla táctil, música, programas, archivos, fondos)
+    pcr = await p.evaluate(r"""async () => {
+      const r = {}, env = [];
+      const d0 = window.pcDev, s0 = window.pcSend, p0 = FSync.st.peers;
+      window.pcDev = () => 'pc1'; FSync.st.peers = Object.assign({}, p0 || {}, {pc1: {t: Date.now(), n: 'compu'}});
+      window.pcSend = async m => { env.push(m); const a = m.a;
+        if (a === 'pc_fondos') return {ok: true, f: [{t: 'Neon city', id: '111'}, {t: 'Lofi', id: '222'}], total: 2};
+        if (a === 'pc_buscar') return {ok: true, r: [{n: 'Tarea.docx', p: 'C:\\Users\\p\\Tarea.docx'}]};
+        if (a === 'pc_volumen') return {ok: true, nivel: 40};
+        if (a === 'pc_fondo') return {ok: true, t: 'Lofi'};
+        if (a === 'pc_estado') return {ok: true, cpu: 20, ramUsed: 4, ramTotal: 16, diskFree: 100, diskTotal: 500, uptimeH: 2, procs: [], hist: []};
+        return {ok: true}; };
+      // lo que suena llega solo desde la compu
+      jarvisMsg({k: 'np', v: {t: 'Enemy', a: 'Imagine Dragons', app: 'Spotify'}, at: Date.now()});
+      renderWidgets(); r.widget = /Enemy/.test(document.getElementById('widgets').textContent);
+      osOpen('compu'); await new Promise(z => setTimeout(z, 200));
+      const pc = document.getElementById('pCompu');
+      r.panel = !!pc.querySelector('#pcScr') && /Enemy/.test(pc.textContent) && /Programas/.test(pc.textContent);
+      // tocar la pantalla: un toque es un clic donde tocaste
+      compu.img = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs='; compu.imgAt = Date.now(); renderCompu();
+      const img = pc.querySelector('#pcScr img'); const b = img.getBoundingClientRect();
+      const ev = (tp, x, y) => img.dispatchEvent(new PointerEvent(tp, {bubbles: true, clientX: x, clientY: y, pointerId: 1}));
+      ev('pointerdown', b.left + b.width * .75, b.top + b.height * .25); document.dispatchEvent(new PointerEvent('pointerup', {clientX: b.left + b.width * .75, clientY: b.top + b.height * .25}));
+      await new Promise(z => setTimeout(z, 450));
+      const cl = env.find(m => m.a === 'pc_control');
+      r.toque = !!cl && cl.x.op === 'click' && Math.abs(cl.x.x - .75) < .02 && Math.abs(cl.x.y - .25) < .02;
+      // deslizar es la rueda
+      ev('pointerdown', b.left + 50, b.top + 150); document.dispatchEvent(new PointerEvent('pointerup', {clientX: b.left + 50, clientY: b.top + 40}));
+      await new Promise(z => setTimeout(z, 100));
+      r.rueda = env.some(m => m.a === 'pc_control' && m.x.op === 'scroll' && m.x.x.cuanto !== 0 || (m.a === 'pc_control' && m.x.op === 'scroll'));
+      // teclas, volumen, fondos, archivos
+      document.querySelector('[data-pck="{ENTER}"]').click(); await new Promise(z => setTimeout(z, 50));
+      r.teclas = env.some(m => m.a === 'pc_control' && m.x.op === 'keys' && m.x.text === '{ENTER}');
+      await pcVol(40); r.vol = pcx.vol === 40;
+      document.querySelector('[data-pctab="fondos"]').click(); await new Promise(z => setTimeout(z, 100));
+      r.fondos = /Neon city/.test(pc.textContent);
+      pc.querySelector('[data-pcfi="1"]').click(); await new Promise(z => setTimeout(z, 50));
+      r.fondo = env.some(m => m.a === 'pc_fondo' && m.x.cual === '222');
+      document.querySelector('[data-pctab="arch"]').click(); await new Promise(z => setTimeout(z, 50));
+      await pcBuscar('tarea'); r.arch = /Tarea\.docx/.test(pc.textContent);
+      pc.querySelector('[data-pcarch="0"]').click(); await new Promise(z => setTimeout(z, 50));
+      r.abrir = env.some(m => m.a === 'pc_abrir_archivo' && /Tarea/.test(m.x.ruta));
+      // el cerebro: lo simple va directo, sin pasar por el cerebro de la compu
+      const l0 = window.llm; let v = 0;
+      window.llm = async (msgs, onDelta) => { v++; const t = v === 1 ? 'Dale, le bajo. [[PC_VOLUMEN|20]] [[PC_MUSICA|siguiente]]' : 'Listo.'; onDelta(t); return t; };
+      S.gemKey = 'x'; await brain('bajale a la compu y pasá el tema'); S.gemKey = ''; window.llm = l0;
+      r.cerebro = env.some(m => m.a === 'pc_volumen' && m.x.modo === '20') && env.some(m => m.a === 'pc_media' && m.x.modo === 'siguiente') && v === 1;
+      // una compu vieja: avisa, no se rompe
+      window.pcSend = async m => ({ok: false, error: 'no_permitido'});
+      await pcOrden('pc_fondos', {}, true); r.viejo = pcx.viejo === true && /versión vieja/.test(pc.textContent);
+      pcx.viejo = false; compu.img = null; osClose();
+      window.pcDev = d0; window.pcSend = s0; FSync.st.peers = p0;
+      return r; }""")
+    for k, nombre in [('widget', 'Casa: lo que suena en la compu, en el inicio'), ('panel', 'Casa: el panel de la compu se arma'), ('toque', 'Casa: tocar la pantalla es un clic justo ahí'),
+                      ('rueda', 'Casa: deslizar es la rueda'), ('teclas', 'Casa: las teclas llegan a la compu'), ('vol', 'Casa: el volumen de la compu'),
+                      ('fondos', 'Casa: la lista de fondos'), ('fondo', 'Casa: tocar un fondo lo pone'), ('arch', 'Casa: buscar archivos en la compu'),
+                      ('abrir', 'Casa: tocar un archivo lo abre en la compu'), ('cerebro', 'Casa: lo simple de la compu va directo'), ('viejo', 'Casa: con una compu vieja avisa')]:
+        ok(nombre, pcr.get(k), pcr)
     ok('Casa: sin errores de JS', not errs, errs[:3])
     await c.close(); await b.close(); await pw.stop()
 
