@@ -245,6 +245,65 @@ async def main():
     ok('Casa: le avisa a la compu que estás en la tablet',
        len(cerca['manda']) == 1 and cerca['manda'][0]['to'] == 'pc1' and cerca['manda'][0]['toco'] == 3, cerca['manda'])
     ok('Casa: y no se lo repite cada dos segundos', cerca['noRepite'])
+    # Casa 8.1: emociones, puteadas que escalan, colores, frase por frase, cerebro repartido, la compu con manos
+    emo = await p.evaluate(r"""async () => {
+      const r = {};
+      const piel0 = document.querySelector('.fface .skin-a').getAttribute('stop-color');
+      emoSentir('sos un tonto');
+      r.enoja = EMO.estado === 'enojada' && emoNivel() === 1;
+      r.n1 = /milanesa/.test(emoPrompt());
+      r.color = document.documentElement.dataset.emo === 'enojada' && document.querySelector('.fface .skin-a').getAttribute('stop-color') !== piel0;
+      r.cara = FACE.cur === 'angry';
+      emoSentir('boludo'); emoSentir('pelotudo de mierda'); emoSentir('forro');
+      r.sube = emoNivel() >= 4 && /nivel [45] de 5/.test(emoPrompt());
+      r.furiosa = FACE.cur === 'furiosa' || (faceApply(), FACE.cur === 'furiosa');
+      r.regla = /REGLA QUE NO SE ROMPE/.test(prompt());
+      r.vozEnojada = tonoDe('Callate, boludo.').r > 8;
+      emoSentir('perdón, no quise');
+      r.perdon = EMO.estado !== 'enojada' && emoNivel() === 0;
+      emoSentir('sos un tonto');
+      fraseEmpieza('Sos un salame.'); const c1 = FACE.cur;
+      fraseEmpieza('¡Pero te felicito, sos un genio!'); const c2 = FACE.cur;
+      r.frase = c1 === 'angry' && c2 === 'happy';
+      r.vozTriste = tonoDe('Qué pena, lo siento mucho.').r < 0;
+      emoPoner('tranquila', 0);
+      r.calma = !document.documentElement.dataset.emo;
+      // cerebro: lo charlado va a las Lite; la que gastó lo del día se saltea
+      r.plan = /lite/.test(gemPlan(false)[0]) && /^gemini-flash-latest$/.test(gemPlan(true)[0]);
+      gemMarcar('gemini-flash-lite-latest', 429, 'Quota exceeded GenerateRequestsPerDayPerProjectPerModel');
+      r.saltea = !gemPlan(false).includes('gemini-flash-lite-latest') && gemPlan(false).length > 2;
+      gemMal = {}; LS.set('gemMal', {});
+      const f0 = window.fetch; const pedidos = [];
+      window.fetch = async (url, o) => { url = String(url); pedidos.push(url.replace(/key=[^&]*/, 'key=*'));
+        if (/flash-lite-latest/.test(url)) return new Response('{"error":{"message":"GenerateRequestsPerDayPerProjectPerModel"}}', {status: 429});
+        if (/streamGenerateContent/.test(url)) return new Response('data: {"candidates":[{"content":{"parts":[{"text":"Hola, che."}]}}]}\n\n', {status: 200});
+        return f0(url, o); };
+      S.gemKey = 'x'; gemModelos = {at: Date.now(), flash: [], lite: ['gemini-3.1-flash-lite'], gemma: []};
+      try { r.llm = await llm([{role:'system', content:'s'}, {role:'user', content:'hola'}], () => {}); } catch (e) { r.llm = 'ERR ' + e.message; }
+      r.llmModelo = state.cerebro;
+      window.fetch = f0; S.gemKey = ''; gemMal = {}; LS.set('gemMal', {});
+      // la compu: le pide a la FRIDAY de la PC lo que sea
+      const d0 = window.pcDev, s0 = window.pcSend; let mandado = null;
+      window.pcDev = () => 'pc1'; window.pcSend = async m => { mandado = m; return {ok: true, text: 'Listo, abrí Wallpaper Engine.'}; };
+      r.compu = /Wallpaper Engine/.test(await compuPedir('abrí Wallpaper Engine')) && mandado && mandado.k === 'cmd';
+      r.compuTag = /\[\[COMPU\|/.test(prompt());
+      // de punta a punta: el cerebro contesta con marcas, la tablet las hace y no las dice
+      const l0 = window.llm; let pedido = null, vuelta = 0;
+      window.pcSend = async m => { pedido = m; return {ok: true, text: 'Listo, Spotify abierto.'}; };
+      window.llm = async (msgs, onDelta) => { vuelta++; const t = vuelta === 1 ? 'Uf, bueno, ya va. [[CARA|enojada]] [[COMPU|abrí Spotify]]' : 'Listo, ya está.'; onDelta(t); return t; };
+      S.gemKey = 'x'; await brain('abrí spotify en la compu'); await new Promise(z => setTimeout(z, 300));
+      r.punta = !!pedido && pedido.text === 'abrí Spotify' && vuelta === 2 && !/\[\[/.test(document.getElementById('her').textContent);
+      window.llm = l0; S.gemKey = '';
+      window.pcDev = d0; window.pcSend = s0;
+      return r; }""")
+    for k, nombre in [('enoja', 'Casa: se enoja si la insultan'), ('n1', 'Casa: nivel 1 es «milanesa»'), ('color', 'Casa: se pone de color'),
+                      ('cara', 'Casa: cara enojada'), ('sube', 'Casa: el enojo sube de a escalones'), ('furiosa', 'Casa: furiosa en los últimos'),
+                      ('regla', 'Casa: nunca se niega'), ('vozEnojada', 'Casa: la voz se acelera enojada'), ('perdon', 'Casa: el perdón la calma'),
+                      ('frase', 'Casa: cambia de cara frase por frase'), ('vozTriste', 'Casa: la voz triste va más lenta'), ('calma', 'Casa: vuelve al azul'),
+                      ('plan', 'Casa: el cerebro reparte (Lite charla, Flash lo difícil)'), ('saltea', 'Casa: saltea el que gastó lo del día'),
+                      ('compu', 'Casa: le pide cosas a la compu con manos'), ('compuTag', 'Casa: sabe que puede pedirle a la compu'), ('punta', 'Casa: de punta a punta, hace las marcas y no las lee')]:
+        ok(nombre, emo.get(k), emo)
+    ok('Casa: si Lite se quedó sin cupo, contesta otro', emo.get('llm') == 'Hola, che.' and emo.get('llmModelo') == 'gemini-3.1-flash-lite', emo)
     ok('Casa: sin errores de JS', not errs, errs[:3])
     await c.close(); await b.close(); await pw.stop()
 
