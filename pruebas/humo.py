@@ -449,6 +449,27 @@ async def main():
                       ('masCerrado', 'Casa: las apps de vez en cuando van en «Más»'), ('masAbre', 'Casa: «Más» abre la hoja'), ('masApp', 'Casa: tocar una app de «Más» la abre')]:
         ok(nombre, yo.get(k), yo)
     ok('Casa: sin errores de JS', not errs, errs[:3])
+    await c.close()
+
+    # Casa 8.5: FRIDAY en la Xbox (la misma Casa, con el joystick y sin cámara)
+    c, p, errs = await abrir(b, 'panel.html?xbox=1', {'width': 1280, 'height': 720})
+    xb = await p.evaluate(r"""async () => { const r = {};
+      r.modo = XBOX && document.documentElement.classList.contains('xbox');
+      const st=document.getElementById('setup'); if(st && !st.hidden){ document.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowDown', bubbles:true})); r.setup = !!document.activeElement && st.contains(document.activeElement); } else r.setup = true;
+      try{ st.hidden=true; }catch(e){} const tp=document.getElementById('tap'); if(tp) tp.hidden=true;
+      try{ stopTalk(); }catch(e){} osClose(); renderApps(); await new Promise(z=>setTimeout(z,200));
+      r.sinCamara = !document.querySelector('#grid [data-app="cam"], #gridMas [data-app="cam"], #grid [data-app="llamar"], #gridMas [data-app="llamar"], #gridMas [data-app="guardia"]') && !!document.querySelector('[data-app="compu"]');
+      document.querySelector('#grid [data-app="mus"]').focus();
+      document.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowRight', bubbles:true}));
+      r.derecha = document.activeElement && document.activeElement.dataset.app === 'cocina';
+      xbElegir(); await new Promise(z=>setTimeout(z,300)); r.abre = os.cur === 'cocina';
+      document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true})); await new Promise(z=>setTimeout(z,300)); r.vuelve = !os.cur;
+      r.ayuda = !!document.querySelector('.xbAyuda');
+      return r; }""")
+    for k, nombre in [('modo', 'Xbox: se prende el modo tele'), ('setup', 'Xbox: la cruceta anda en la bienvenida'), ('sinCamara', 'Xbox: sin lo que necesita cámara'),
+                      ('derecha', 'Xbox: la cruceta pasa a la app de al lado'), ('abre', 'Xbox: A abre'), ('vuelve', 'Xbox: B vuelve'), ('ayuda', 'Xbox: la barrita de botones')]:
+        ok(nombre, xb.get(k), xb)
+    ok('Xbox: sin errores de JS', not errs, errs[:3])
     await c.close(); await b.close(); await pw.stop()
 
 web = subprocess.Popen([sys.executable, '-m', 'http.server', str(PUERTO), '-d', RAIZ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
