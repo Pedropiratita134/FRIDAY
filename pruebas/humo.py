@@ -72,6 +72,47 @@ async def main():
     ok('Plata: no anota cualquier cosa', r['nada'] == '', r['nada'])
     await p.evaluate("showSheet('plata')"); await p.wait_for_timeout(600)
     ok('Plata: la hoja se abre y muestra el mes', await p.evaluate("document.querySelectorAll('#plLista .pl-mov').length") == 3)
+    # Móvil 7.0: llamar, tu súper y el menú «Todo»
+    m7 = await p.evaluate(r"""()=>{ const o={}; closeSheets();
+      localStorage.removeItem('fm.contactos'); contactos=[]; localStorage.removeItem('fm.supers'); supers=[];
+      const n=q=>norm(q).replace(/[¿?¡!.,]/g,' ').replace(/\s+/g,' ').trim();
+      ctAgregar('Mamá','3534123456','mama'); ctAgregar('Juan Pérez','+54 9 353 555 1234'); ctAgregar('Juan Gómez','0353 15 444 5555');
+      o.mama = llamarDeVoz(n('llamá a mamá')); o.mimama = llamarDeVoz(n('llamale a mi mamá'));
+      o.juan = llamarDeVoz(n('llamá a juan')); o.amb = llamarDeVoz(n('llamá a la ambulancia'));
+      o.nuevo = llamarDeVoz(n('llamá a roberto')); o.numero = llamarDeVoz(n('353 487 1234')); o.guardado = contactos.some(c=>c.n==='Roberto' && c.tel==='3534871234');
+      o.wa = llamarDeVoz(n('mandale un whatsapp a mamá diciendo que llego tarde'));
+      o.noRecordatorio = llamarDeVoz(n('llamame mañana a las 9')) === '' && llamarDeVoz(n('como se llama esa canción')) === '';
+      o.waNum = ctWa('0353 15 444 5555');
+      o.voy = superDeVoz(n('voy al chango más')); o.si = superDeVoz(n('sí'));
+      o.socio = supers[0] && supers[0].socio === true && supers[0].ben && supers[0].ben.d.includes(1);
+      o.dias = superDeVoz(n('los jueves hay 20% en carrefour')); o.carre = (supers.find(s=>s.id==='carrefour')||{}).ben;
+      o.hoyLunes = superHoyLista(1).length === 1 && superHoyLista(2).length === 0;
+      o.prompt = /ChangoMás \(socio de MásClub\)/.test(systemPrompt()) && /Libreta de llamadas: .*Mamá/.test(systemPrompt());
+      showSheet('compras'); o.superCard = !!document.querySelector('#cmSuper .sp-mi');
+      document.getElementById('menuBtn').click(); o.todo = openSheet==='todo' && document.querySelectorAll('#tdGrid .td-it').length >= 15;
+      renderTodo('remedios'); o.buscar = document.querySelectorAll('#tdGrid .td-it').length === 1;
+      document.querySelector('#sh-todo [data-sheet="menu"]').click(); o.ajustes = openSheet==='menu' && /Ajustes/.test(document.querySelector('#sh-menu h3').textContent);
+      o.tabTodo = document.querySelector('#tabs [data-tab="todo"]').classList.contains('on');
+      closeSheets(); renderTodo(''); localStorage.removeItem('fm.contactos'); contactos=[]; localStorage.removeItem('fm.supers'); supers=[];
+      return o; }""")
+    ok('Llamar: «llamá a mamá»', m7['mama'] == 'Llamando a Mamá.', m7)
+    ok('Llamar: «a mi mamá» también', m7['mimama'] == 'Llamando a Mamá.', m7)
+    ok('Llamar: si hay dos Juan, pregunta', 'cuál' in m7['juan'], m7)
+    ok('Llamar: emergencias', 'Ambulancia' in m7['amb'], m7)
+    ok('Llamar: alguien nuevo pide el número y lo guarda', 'número' in m7['nuevo'] and m7['guardado'], m7)
+    ok('Llamar: WhatsApp con mensaje', 'WhatsApp' in m7['wa'], m7)
+    ok('Llamar: «llamame mañana» no es una llamada', m7['noRecordatorio'], m7)
+    ok('Llamar: número de WhatsApp con 549', m7['waNum'] == '5493534445555', m7)
+    ok('Súper: pregunta si sos socio', 'socio' in m7['voy'], m7)
+    ok('Súper: socio de MásClub, los lunes', m7['socio'], m7)
+    ok('Súper: «los jueves hay 20% en Carrefour»', m7['carre'] and m7['carre']['d'] == [4] and m7['carre']['txt'].startswith('20%'), m7)
+    ok('Súper: sabe qué día conviene', m7['hoyLunes'], m7)
+    ok('Súper y libreta: el cerebro los sabe', m7['prompt'], m7)
+    ok('Súper: aparece en Compras', m7['superCard'], m7)
+    ok('Todo: muestra cada cosa que hace', m7['todo'], m7)
+    ok('Todo: el buscador', m7['buscar'], m7)
+    ok('Todo: los ajustes aparte', m7['ajustes'], m7)
+    ok('Todo: la pestaña se marca', m7['tabTodo'], m7)
     r2 = await p.evaluate("""()=>{
       const o=syncLocal(); const g=Object.keys(o).filter(k=>k[0]==='g');
       const antesG=gastos().length, antesF=(plata.fijos||[]).length;
