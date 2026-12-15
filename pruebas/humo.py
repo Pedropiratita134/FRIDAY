@@ -72,6 +72,26 @@ async def main():
     ok('Plata: no anota cualquier cosa', r['nada'] == '', r['nada'])
     await p.evaluate("showSheet('plata')"); await p.wait_for_timeout(600)
     ok('Plata: la hoja se abre y muestra el mes', await p.evaluate("document.querySelectorAll('#plLista .pl-mov').length") == 3)
+    # Móvil 7.1: el enojo con paciencia (el mismo núcleo que la compu y la tablet), escuchar obligatorio, una sola FRIDAY
+    m71 = await p.evaluate(r"""()=>{ const o={};
+      emoPoner('tranquila',0); emoSentir('sos un tonto'); o.tonto = emoNivel()===0 && emoAhora().estado==='ofendida' && /paciencia/.test(emoPromptCelu());
+      emoSentir('sos un boludo'); o.boludo = emoNivel()===1 && /milanesa/.test(emoPromptCelu());
+      emoPoner('tranquila',0); emoSentir('hijo de puta'); o.hdp = emoNivel()===2;
+      emoSentir('perdón'); o.perdon = emoAhora().estado==='ofendida';
+      emoPoner('tranquila',0); emoSentir('che boludo poné música'); o.cheBoludo = emoAhora().estado==='tranquila';
+      emoPoner('tranquila',0); emoSentir('sos un tonto'); EMO.golpes.forEach(g=>g.t-=4*60000); o.pasa = emoAhora().estado==='tranquila';
+      emoPoner('tranquila',0);
+      o.puerta = !!document.getElementById('micGate') && typeof micPuerta==='function';
+      o.una = S.trato==='nombre' && S.voice==='__elena' && S.convo===true && document.getElementById('cfVoice').closest('[hidden]')!==null;
+      return o; }""")
+    ok('Celu: con un «tonto» tiene paciencia', m71['tonto'], m71)
+    ok('Celu: «sos un boludo» es nivel 1 (de nene)', m71['boludo'], m71)
+    ok('Celu: una sola puteada fuerte no la lleva a lo duro', m71['hdp'], m71)
+    ok('Celu: el perdón de algo fuerte la deja ofendida un rato', m71['perdon'], m71)
+    ok('Celu: «che boludo» no la ofende', m71['cheBoludo'], m71)
+    ok('Celu: lo leve se le pasa rápido', m71['pasa'], m71)
+    ok('Celu: escuchar es obligatorio (la puerta del micrófono)', m71['puerta'], m71)
+    ok('Celu: una sola FRIDAY (menos cosas para elegir)', m71['una'], m71)
     # Móvil 7.0: llamar, tu súper y el menú «Todo»
     m7 = await p.evaluate(r"""()=>{ const o={}; closeSheets();
       localStorage.removeItem('fm.contactos'); contactos=[]; localStorage.removeItem('fm.supers'); supers=[];
@@ -291,7 +311,9 @@ async def main():
       const r = {};
       const piel0 = document.querySelector('.fface .skin-a').getAttribute('stop-color');
       emoSentir('sos un tonto');
-      r.enoja = EMO.estado === 'enojada' && emoNivel() === 1;
+      r.paciente = emoAhora().estado === 'ofendida' && emoNivel() === 0 && /paciencia/.test(emoPrompt()) && !/milanesa/.test(emoPrompt());
+      emoSentir('sos un boludo');
+      r.enoja = emoAhora().estado === 'enojada' && emoNivel() === 1;
       r.n1 = /milanesa/.test(emoPrompt());
       r.color = document.documentElement.dataset.emo === 'enojada' && document.querySelector('.fface .skin-a').getAttribute('stop-color') !== piel0;
       r.cara = FACE.cur === 'angry';
@@ -309,6 +331,12 @@ async def main():
       r.vozTriste = tonoDe('Qué pena, lo siento mucho.').r < 0;
       emoPoner('tranquila', 0);
       r.calma = !document.documentElement.dataset.emo;
+      // una sola puteada fuerte no la lleva a las puteadas duras; y lo fuerte dura más que lo leve
+      emoPoner('tranquila', 0); emoSentir('hijo de puta'); r.hdpSolo = emoNivel() === 2 && !/pelotudo/.test(emoPrompt());
+      EMO.golpes.forEach(g=>g.t-=4*60000); r.duraFuerte = emoAhora().estado === 'enojada';
+      emoPoner('tranquila', 0); emoSentir('sos un tonto'); EMO.golpes.forEach(g=>g.t-=4*60000); r.pasaLeve = emoAhora().estado === 'tranquila';
+      emoPoner('tranquila', 0); emoSentir('che boludo poné música'); r.cheBoludo = emoAhora().estado === 'tranquila';
+      emoPoner('tranquila', 0);
       // cerebro: lo charlado va a las Lite; la que gastó lo del día se saltea
       r.plan = /lite/.test(gemPlan(false)[0]) && /^gemini-flash-latest$/.test(gemPlan(true)[0]);
       gemMarcar('gemini-flash-lite-latest', 429, 'Quota exceeded GenerateRequestsPerDayPerProjectPerModel');
@@ -337,7 +365,8 @@ async def main():
       window.llm = l0; S.gemKey = '';
       window.pcDev = d0; window.pcSend = s0;
       return r; }""")
-    for k, nombre in [('enoja', 'Casa: se enoja si la insultan'), ('n1', 'Casa: nivel 1 es «milanesa»'), ('color', 'Casa: se pone de color'),
+    for k, nombre in [('paciente', 'Casa: con un «tonto» tiene paciencia'), ('hdpSolo', 'Casa: una sola puteada no la lleva a lo duro'), ('duraFuerte', 'Casa: lo fuerte le dura más'), ('pasaLeve', 'Casa: lo leve se le pasa rápido'), ('cheBoludo', 'Casa: «che boludo» no la ofende'),
+                      ('enoja', 'Casa: se enoja si la insultan'), ('n1', 'Casa: nivel 1 es «milanesa»'), ('color', 'Casa: se pone de color'),
                       ('cara', 'Casa: cara enojada'), ('sube', 'Casa: el enojo sube de a escalones'), ('furiosa', 'Casa: furiosa en los últimos'),
                       ('regla', 'Casa: nunca se niega'), ('vozEnojada', 'Casa: la voz se acelera enojada'), ('perdon', 'Casa: el perdón la calma'),
                       ('frase', 'Casa: cambia de cara frase por frase'), ('vozTriste', 'Casa: la voz triste va más lenta'), ('calma', 'Casa: vuelve al azul'),
