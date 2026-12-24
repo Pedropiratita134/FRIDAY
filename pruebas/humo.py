@@ -44,6 +44,9 @@ async def main():
     ok(f'Móvil {v} arranca', await p.evaluate("!!document.getElementById('face')"))
     ok('Móvil: versión igual a version.json', v == vj['version'], (v, vj['version']))
     ok('Móvil: novedades de esta versión', await p.evaluate('NOVEDADES_M.version') == v)
+    # el puente con la compu: entiende cuándo se lo piden, y no se confunde
+    r = await p.evaluate("()=>['Seguimos en la compu','traé lo de la compu','mandá esta foto a la compu','apagá la compu','abrí Spotify en la compu'].map(t=>PUENTE.pide(t)||'-').join()")
+    ok('Móvil: seguir en la compu', r == 'charla,traer,archivo,-,-', r)
     # la plata: anotar hablando, lo de todos los meses y las cuentas
     r = await p.evaluate("""()=>{
       localStorage.removeItem('fm.plata'); localStorage.removeItem('fm.gastos');
